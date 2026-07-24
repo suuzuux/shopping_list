@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>쇼핑리스트</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+    background: #f4f5f7;
+    color: #1f2328;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+  .app {
+    width: 100%;
+    max-width: 420px;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 16px;
+    text-align: center;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  #item-input {
+    flex: 1;
+    padding: 12px 14px;
+    font-size: 15px;
+    border: 1px solid #d8dbe0;
+    border-radius: 8px;
+    outline: none;
+  }
+  #item-input:focus {
+    border-color: #4f7df3;
+  }
+  #add-btn {
+    padding: 12px 18px;
+    font-size: 15px;
+    font-weight: 600;
+    background: #4f7df3;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  #add-btn:hover {
+    background: #3d68e0;
+  }
+  ul#list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #eef0f2;
+  }
+  li:last-child {
+    border-bottom: none;
+  }
+  li input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  li span {
+    flex: 1;
+    font-size: 15px;
+    word-break: break-word;
+    cursor: pointer;
+  }
+  li.checked span {
+    text-decoration: line-through;
+    color: #9aa0a6;
+  }
+  li .delete-btn {
+    border: none;
+    background: transparent;
+    color: #b5b9bf;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  li .delete-btn:hover {
+    color: #e5484d;
+    background: #fdeceb;
+  }
+  .empty {
+    text-align: center;
+    color: #9aa0a6;
+    padding: 32px 0;
+    font-size: 14px;
+  }
+  .count {
+    text-align: center;
+    color: #9aa0a6;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🛒 쇼핑리스트</h1>
+  <div class="input-row">
+    <input type="text" id="item-input" placeholder="아이템 입력 후 Enter" maxlength="80">
+    <button id="add-btn">추가</button>
+  </div>
+  <ul id="list"></ul>
+  <div class="count" id="count"></div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'shopping-list-items';
+  const input = document.getElementById('item-input');
+  const addBtn = document.getElementById('add-btn');
+  const list = document.getElementById('list');
+  const countEl = document.getElementById('count');
+
+  function loadItems() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveItems(items) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  let items = loadItems();
+
+  function render() {
+    list.innerHTML = '';
+
+    if (items.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '목록이 비어 있어요. 아이템을 추가해보세요!';
+      list.appendChild(empty);
+    } else {
+      items.forEach(item => {
+        const li = document.createElement('li');
+        if (item.checked) li.classList.add('checked');
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = item.checked;
+        checkbox.addEventListener('change', () => toggleItem(item.id));
+
+        const span = document.createElement('span');
+        span.textContent = item.text;
+        span.addEventListener('click', () => toggleItem(item.id));
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.textContent = '×';
+        deleteBtn.setAttribute('aria-label', '삭제');
+        deleteBtn.addEventListener('click', () => deleteItem(item.id));
+
+        li.appendChild(checkbox);
+        li.appendChild(span);
+        li.appendChild(deleteBtn);
+        list.appendChild(li);
+      });
+    }
+
+    const total = items.length;
+    const done = items.filter(i => i.checked).length;
+    countEl.textContent = total === 0 ? '' : `${done} / ${total} 완료`;
+  }
+
+  function addItem() {
+    const text = input.value.trim();
+    if (!text) return;
+    items.push({ id: Date.now() + Math.random(), text, checked: false });
+    input.value = '';
+    saveItems(items);
+    render();
+    input.focus();
+  }
+
+  function toggleItem(id) {
+    const item = items.find(i => i.id === id);
+    if (item) {
+      item.checked = !item.checked;
+      saveItems(items);
+      render();
+    }
+  }
+
+  function deleteItem(id) {
+    items = items.filter(i => i.id !== id);
+    saveItems(items);
+    render();
+  }
+
+  addBtn.addEventListener('click', addItem);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') addItem();
+  });
+
+  render();
+</script>
+</body>
+</html>
